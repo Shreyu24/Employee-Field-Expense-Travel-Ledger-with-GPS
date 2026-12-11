@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Field Marketing Travel & Expense Tracker</title>
+
+  <!-- Leaflet CSS for Interactive Map -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --header-bg: #111827;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --purple: #7c3aed;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      padding: 20px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Top Dark Banner */
+    .top-banner {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 22px 26px;
+      border-radius: var(--radius);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .top-banner h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .top-banner p {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .btn-reset {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-reset:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+    }
+
+    .kpi-card.blue { border-left-color: var(--blue); }
+    .kpi-card.amber { border-left-color: var(--amber); }
+    .kpi-card.green { border-left-color: var(--green); }
+    .kpi-card.purple { border-left-color: var(--purple); }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-top: 6px;
+      color: var(--text-main);
+    }
+
+    /* Section Cards */
+    .section-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .section-header h2 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .section-header p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .pill-badge {
+      background: var(--green-soft);
+      color: var(--green);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-badge.blue {
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    /* Employee Live Location Cards */
+    .staff-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .staff-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    }
+
+    .staff-card:hover,
+    .staff-card.active {
+      border-color: var(--blue);
+      background: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+    }
+
+    .staff-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .staff-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--text-main);
+    }
+
+    .time-pill {
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .staff-detail {
+      font-size: 0.8rem;
+      color: #334155;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .staff-detail strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    /* Map Controls & Container */
+    .map-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .map-controls select {
+      padding: 7px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-main);
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .btn-simulate {
+      padding: 7px 14px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-simulate:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    #map {
+      width: 100%;
+      height: 360px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+
+    .leaflet-popup-content {
+      font-size: 0.8rem;
+      line-height: 1.45;
+      margin: 10px 12px;
+    }
+
+    /* Bottom Two-Column Layout */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .form-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-row .form-group {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: var(--text-main);
+      background: #ffffff;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .gps-input-wrap {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-gps {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-gps:hover {
+      background: #1e293b;
+    }
+
+    .btn-submit {
+      width: 100%;
+      background: var(--blue);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+      transition: background 0.15s;
+    }
+
+    .btn-submit:hover {
+      background: var(--blue-hover);
+    }
+
+    /* Records Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+    }
+
+    thead th {
+      text-align: left;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .emp-cell strong {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--text-main);
+    }
+
+    .emp-cell span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--blue);
+      margin-top: 2px;
+    }
+
+    .loc-cell strong {
+      display: block;
+      color: var(--text-main);
+    }
+
+    .loc-cell span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .exp-cell strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--text-main);
+    }
+
+    .exp-cell span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .status-approved {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .status-pending {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .action-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .btn-mini {
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-edit {
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    .btn-edit:hover {
+      background: #dbeafe;
+    }
+
+    .btn-delete {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .btn-delete:hover {
+      background: #fecaca;
+    }
+
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .staff-grid { grid-template-columns: 1fr; }
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 540px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header Banner -->
+    <header class="top-banner">
+      <div>
+        <h1>Field Marketing Travel &amp; Expense Tracker</h1>
+        <p>Track employee live locations, allotted hotels, contact details, and travel/food bills</p>
+      </div>
+      <button type="button" class="btn-reset" id="resetDemoBtn">Reset Demo Data</button>
+    </header>
+
+    <!-- Summary KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card blue">
+        <div class="kpi-label">Total Claimed</div>
+        <div class="kpi-value" id="kpiTotal">₹0</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Pending Approval</div>
+        <div class="kpi-value" id="kpiPending">₹0</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Approved</div>
+        <div class="kpi-value" id="kpiApproved">₹0</div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-label">Active Field Staff</div>
+        <div class="kpi-value" id="kpiStaff">0</div>
+      </div>
+    </section>
+
+    <!-- Everyone's Live Locations & Allotted Hotels -->
+    <section class="section-card">
+      <div class="section-header">
+        <div>
+          <h2>Everyone's Live Locations &amp; Allotted Hotels</h2>
+          <p>Real-time check-in status, contact info, and hotel stay details of field marketing team (click a card to focus on map)</p>
+        </div>
+        <span class="pill-badge">● Live Field Directory</span>
+      </div>
+      <div class="staff-grid" id="staffGrid"></div>
+    </section>
+
+    <!-- Live Movement Map -->
+    <section class="section-card">
+      <div class="section-header">
+        <div>
+          <h2>Live Movement Map</h2>
+          <p>Shows added person's location on map and animates movement as new check-ins or simulation run</p>
+        </div>
+        <div class="map-controls">
+          <select id="employeeMapSelect" aria-label="Select employee on map"></select>
+          <button type="button" class="btn-simulate" id="simulateBtn">Simulate Movement</button>
+        </div>
+      </div>
+      <div id="map"></div>
+    </section>
+
+    <!-- Entry Form + Field Track Record Table -->
+    <section class="bottom-grid">
+      <!-- Left: Log Entry Form -->
+      <div class="section-card">
+        <h2 class="form-title" id="formHeading">Log Travel, Location &amp; Hotel Entry</h2>
+        <form id="recordForm">
+          <input type="hidden" id="editId" value="" />
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="empName">Employee Name</label>
+              <input type="text" id="empName" placeholder="e.g., Rahul Sharma" required />
+            </div>
+            <div class="form-group">
+              <label for="empPhone">Contact Number</label>
+              <input type="text" id="empPhone" placeholder="e.g., +91 98765 43210" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="empCity">Assigned City</label>
+              <input type="text" id="empCity" placeholder="e.g., Pune / Akola" required />
+            </div>
+            <div class="form-group">
+              <label for="empLocation">Live Check-in Location</label>
+              <div class="gps-input-wrap">
+                <input type="text" id="empLocation" placeholder="Area / Landm" required />
+                <button type="button" class="btn-gps" id="gpsBtn" title="Fetch current GPS coordinates">📍 GPS</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="empHotel">Allotted Hotel Information</label>
+            <input type="text" id="empHotel" placeholder="e.g., Hotel Ginger - Room 204 (2 Nights)" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="expCategory">Expense Category</label>
+              <select id="expCategory">
+                <option value="Travel (Bus/Train/Fuel)">Travel (Bus/Train/Fuel)</option>
+                <option value="Hotel / Accommodation">Hotel / Accommodation</option>
+                <option value="Food & Meals">Food &amp; Meals</option>
+                <option value="Client Meeting / Misc">Client Meeting / Misc</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="expAmount">Amount (₹)</label>
+              <input type="number" id="expAmount" placeholder="e.g., 1200" min="0" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="expDate">Date</label>
+              <input type="date" id="expDate" required />
+            </div>
+            <div class="form-group">
+              <label for="expRef">Bill Ref / Note</label>
+              <input type="text" id="expRef" placeholder="e.g., INV-402 / Lunch bil" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn-submit" id="submitBtn">Add Field Record</button>
+        </form>
+      </div>
+
+      <!-- Right: Field Track Record Table -->
+      <div class="section-card">
+        <div class="section-header">
+          <div>
+            <h2>Field Track Record</h2>
+            <p>Click status badge to toggle Pending / Approved</p>
+          </div>
+          <span class="pill-badge blue" id="recordCountBadge">0 Records</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee &amp; Contact</th>
+                <th>Live Location &amp; City</th>
+                <th>Allotted Hotel</th>
+                <th>Expense</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    const STORAGE_KEY = "field_marketing_ledger_v1";
+
+    const CITY_COORDS = {
+      akola: [20.7002, 77.0082],
+      pune: [18.6298, 73.7997],
+      nagpur: [21.1458, 79.0882],
+      mumbai: [19.0760, 72.8777],
+      nashik: [19.9975, 73.7898],
+      aurangabad: [19.8762, 75.3433],
+      kolhapur: [16.7050, 74.2433]
+    };
+
+    const DEMO_RECORDS = [
+      {
+        id: "rec-1",
+        name: "Rahul Sharma",
+        phone: "+91 98230 45120",
+        city: "Akola",
+        location: "Tilak Road Market Zone",
+        lat: 20.7002,
+        lng: 77.0082,
+        hotel: "Hotel Center Plaza - Room 204 (2 Nights)",
+        category: "Hotel / Accommodation",
+        amount: 1800,
+        date: "2026-11-28",
+        ref: "INV-881",
+        status: "Approved",
+        lastSeen: "10 mins ago"
+      },
+      {
+        id: "rec-2",
+        name: "Sneha Patil",
+        phone: "+91 97654 33219",
+        city: "Pune",
+        location: "Pimpri Chinchwad MIDC Sector 4",
+        lat: 18.6298,
+        lng: 73.7997,
+        hotel: "Treebo Trend Royal - Room 108 (3 Nights)",
+        category: "Travel (Bus/Train/Fuel)",
+        amount: 950,
+        date: "2026-11-28",
+        ref: "FUEL-319",
+        status: "Pending",
+        lastSeen: "Just now"
+      },
+      {
+        id: "rec-3",
+        name: "Amit Deshmukh",
+        phone: "+91 94221 78904",
+        city: "Nagpur",
+        location: "Sitabuldi Commercial Hub",
+        lat: 21.1458,
+        lng: 79.0882,
+        hotel: "Hotel Airport Centre Point - Room 312",
+        category: "Food & Meals",
+        amount: 620,
+        date: "2026-11-28",
+        ref: "MEAL-112",
+        status: "Pending",
+        lastSeen: "22 mins ago"
+      }
+    ];
+
+    let records = loadRecords();
+    let selectedId = records[2]?.id || records[0]?.id || "";
+    let fetchedGps = null;
+
+    // Initialize Leaflet Map
+    const map = L.map("map").setView([21.1458, 79.0882], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    const markers = {};
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEMO_RECORDS));
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function formatINR(num) {
+      return "₹" + Number(num || 0).toLocaleString("en-IN");
+    }
+
+    function resolveCoords(city, locationText) {
+      if (fetchedGps) {
+        const coords = fetchedGps;
+        fetchedGps = null;
+        return coords;
+      }
+      const match = locationText.match(/\((-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\)/);
+      if (match) {
+        return { lat: parseFloat(match[1]), lng: parseFloat(match[2]) };
+      }
+      const key = city.trim().toLowerCase();
+      if (CITY_COORDS[key]) {
+        const [baseLat, baseLng] = CITY_COORDS[key];
+        return {
+          lat: +(baseLat + (Math.random() - 0.5) * 0.015).toFixed(4),
+          lng: +(baseLng + (Math.random() - 0.5) * 0.015).toFixed(4)
+        };
+      }
+      return {
+        lat: +(18.5204 + (Math.random() - 0.5) * 0.04).toFixed(4),
+        lng: +(73.8567 + (Math.random() - 0.5) * 0.04).toFixed(4)
+      };
+    }
+
+    function buildPopupHtml(rec) {
+      return `
+        <div>
+          <strong>${rec.name}</strong><br/>
+          City: ${rec.city}<br/>
+          Location: ${rec.location} (${rec.lat.toFixed(4)}, ${rec.lng.toFixed(4)})<br/>
+          Hotel: ${rec.hotel}<br/>
+          Status: <strong>${rec.status}</strong>
+        </div>
+      `;
+    }
+
+    function renderKPIs() {
+      const total = records.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      const pending = records
+        .filter((r) => r.status === "Pending")
+        .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      const approved = records
+        .filter((r) => r.status === "Approved")
+        .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      const uniqueStaff = new Set(records.map((r) => r.name.trim().toLowerCase())).size;
+
+      document.getElementById("kpiTotal").textContent = formatINR(total);
+      document.getElementById("kpiPending").textContent = formatINR(pending);
+      document.getElementById("kpiApproved").textContent = formatINR(approved);
+      document.getElementById("kpiStaff").textContent = uniqueStaff;
+    }
+
+    function renderStaffCards() {
+      const grid = document.getElementById("staffGrid");
+      grid.innerHTML = "";
+
+      records.forEach((rec) => {
+        const card = document.createElement("div");
+        card.className = "staff-card" + (rec.id === selectedId ? " active" : "");
+        card.innerHTML = `
+          <div class="staff-top">
+            <span class="staff-name">${rec.name}</span>
+            <span class="time-pill">● ${rec.lastSeen || "Just now"}</span>
+          </div>
+          <div class="staff-detail">📞 <span><strong>Contact:</strong> ${rec.phone}</span></div>
+          <div class="staff-detail">📍 <span><strong>Live Location:</strong> ${rec.location} (${rec.lat.toFixed(4)}, ${rec.lng.toFixed(4)}) (${rec.city})</span></div>
+          <div class="staff-detail">🏨 <span><strong>Allotted Hotel:</strong> ${rec.hotel}</span></div>
+        `;
+        card.addEventListener("click", () => {
+          selectedId = rec.id;
+          renderAll();
+          focusOnEmployee(rec.id);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function renderMapAndSelector() {
+      const select = document.getElementById("employeeMapSelect");
+      select.innerHTML = "";
+
+      Object.keys(markers).forEach((id) => {
+        map.removeLayer(markers[id]);
+        delete markers[id];
+      });
+
+      records.forEach((rec) => {
+        const opt = document.createElement("option");
+        opt.value = rec.id;
+        opt.textContent = `${rec.name} (${rec.city})`;
+        if (rec.id === selectedId) opt.selected = true;
+        select.appendChild(opt);
+
+        const marker = L.marker([rec.lat, rec.lng]).addTo(map);
+        marker.bindPopup(buildPopupHtml(rec));
+        marker.on("click", () => {
+          selectedId = rec.id;
+          renderStaffCards();
+          select.value = rec.id;
+        });
+        markers[rec.id] = marker;
+      });
+
+      if (!records.some((r) => r.id === selectedId) && records.length > 0) {
+        selectedId = records[0].id;
+        select.value = selectedId;
+      }
+
+      focusOnEmployee(selectedId);
+    }
+
+    function focusOnEmployee(id) {
+      const rec = records.find((r) => r.id === id);
+      if (!rec || !markers[id]) return;
+      map.setView([rec.lat, rec.lng], 13, { animate: true });
+      markers[id].setPopupContent(buildPopupHtml(rec)).openPopup();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("recordsTbody");
+      tbody.innerHTML = "";
+      document.getElementById("recordCountBadge").textContent = `${records.length} Record${records.length === 1 ? "" : "s"}`;
+
+      records.forEach((rec) => {
+        const tr = document.createElement("tr");
+        const statusClass = rec.status === "Approved" ? "status-approved" : "status-pending";
+
+        tr.innerHTML = `
+          <td class="emp-cell">
+            <strong>${rec.name}</strong>
+            <span>📞 ${rec.phone}</span>
+          </td>
+          <td class="loc-cell">
+            <strong>${rec.city}</strong>
+            <span>📍 ${rec.location} (${rec.lat.toFixed(4)}, ${rec.lng.toFixed(4)})</span>
+          </td>
+          <td>🏨 ${rec.hotel}</td>
+          <td class="exp-cell">
+            <strong>${formatINR(rec.amount)}</strong>
+            <span>${rec.category}</span>
+            <span>Ref: ${rec.ref}</span>
+          </td>
+          <td>${rec.date}</td>
+          <td>
+            <span class="status-badge ${statusClass}" title="Click to toggle status" data-action="toggle" data-id="${rec.id}">
+              ${rec.status}
+            </span>
+          </td>
+          <td>
+            <div class="action-btns">
+              <button type="button" class="btn-mini btn-edit" data-action="edit" data-id="${rec.id}">Edit</button>
+              <button type="button" class="btn-mini btn-delete" data-action="delete" data-id="${rec.id}">Delete</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderStaffCards();
+      renderMapAndSelector();
+      renderTable();
+    }
+
+    // Event: Dropdown change
+    document.getElementById("employeeMapSelect").addEventListener("change", (e) => {
+      selectedId = e.target.value;
+      renderStaffCards();
+      focusOnEmployee(selectedId);
+    });
+
+    // Event: Simulate Movement
+    document.getElementById("simulateBtn").addEventListener("click", () => {
+      const rec = records.find((r) => r.id === selectedId);
+      if (!rec) return;
+      rec.lat = +(rec.lat + (Math.random() - 0.45) * 0.006).toFixed(4);
+      rec.lng = +(rec.lng + (Math.random() - 0.45) * 0.006).toFixed(4);
+      rec.lastSeen = "Just now";
+      saveRecords();
+      renderAll();
+    });
+
+    // Event: GPS Button
+    document.getElementById("gpsBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        alert("Geolocation is not supported by your browser.");
+        return;
+      }
+      const btn = document.getElementById("gpsBtn");
+      btn.textContent = "⏳...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          fetchedGps = {
+            lat: +pos.coords.latitude.toFixed(4),
+            lng: +pos.coords.longitude.toFixed(4)
+          };
+          const locInput = document.getElementById("empLocation");
+          if (!locInput.value.trim()) {
+            locInput.value = `GPS Check-in (${fetchedGps.lat}, ${fetchedGps.lng})`;
+          }
+          btn.textContent = "📍 GPS";
+        },
+        () => {
+          alert("Unable to fetch GPS location. Enter location manually or allow location permission.");
+          btn.textContent = "📍 GPS";
+        }
+      );
+    });
+
+    // Event: Form Submit (Add or Update)
+    document.getElementById("recordForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("editId").value;
+      const name = document.getElementById("empName").value.trim();
+      const phone = document.getElementById("empPhone").value.trim();
+      const city = document.getElementById("empCity").value.trim();
+      const location = document.getElementById("empLocation").value.trim();
+      const hotel = document.getElementById("empHotel").value.trim();
+      const category = document.getElementById("expCategory").value;
+      const amount = Number(document.getElementById("expAmount").value);
+      const date = document.getElementById("expDate").value;
+      const ref = document.getElementById("expRef").value.trim();
+
+      if (editId) {
+        const idx = records.findIndex((r) => r.id === editId);
+        if (idx !== -1) {
+          const coords = fetchedGps || { lat: records[idx].lat, lng: records[idx].lng };
+          fetchedGps = null;
+          records[idx] = {
+            ...records[idx],
+            name,
+            phone,
+            city,
+            location,
+            lat: coords.lat,
+            lng: coords.lng,
+            hotel,
+            category,
+            amount,
+            date,
+            ref,
+            lastSeen: "Just now"
+          };
+          selectedId = editId;
+        }
+        document.getElementById("editId").value = "";
+        document.getElementById("submitBtn").textContent = "Add Field Record";
+        document.getElementById("formHeading").textContent = "Log Travel, Location & Hotel Entry";
+      } else {
+        const coords = resolveCoords(city, location);
+        const newRec = {
+          id: "rec-" + Date.now(),
+          name,
+          phone,
+          city,
+          location,
+          lat: coords.lat,
+          lng: coords.lng,
+          hotel,
+          category,
+          amount,
+          date,
+          ref,
+          status: "Pending",
+          lastSeen: "Just now"
+        };
+        records.unshift(newRec);
+        selectedId = newRec.id;
+      }
+
+      saveRecords();
+      e.target.reset();
+      document.getElementById("expDate").valueAsDate = new Date();
+      renderAll();
+    });
+
+    // Event: Table Actions (Toggle Status / Edit / Delete)
+    document.getElementById("recordsTbody").addEventListener("click", (e) => {
+      const target = e.target.closest("[data-action]");
+      if (!target) return;
+      const action = target.dataset.action;
+      const id = target.dataset.id;
+      const rec = records.find((r) => r.id === id);
+      if (!rec) return;
+
+      if (action === "toggle") {
+        rec.status = rec.status === "Approved" ? "Pending" : "Approved";
+        saveRecords();
+        renderAll();
+      } else if (action === "edit") {
+        document.getElementById("editId").value = rec.id;
+        document.getElementById("empName").value = rec.name;
+        document.getElementById("empPhone").value = rec.phone;
+        document.getElementById("empCity").value = rec.city;
+        document.getElementById("empLocation").value = rec.location;
+        document.getElementById("empHotel").value = rec.hotel;
+        document.getElementById("expCategory").value = rec.category;
+        document.getElementById("expAmount").value = rec.amount;
+        document.getElementById("expDate").value = rec.date;
+        document.getElementById("expRef").value = rec.ref;
+        document.getElementById("submitBtn").textContent = "Update Field Record";
+        document.getElementById("formHeading").textContent = "Edit Field Record";
+        document.getElementById("empName").focus();
+      } else if (action === "delete") {
+        records = records.filter((r) => r.id !== id);
+        if (selectedId === id) {
+          selectedId = records[0]?.id || "";
+        }
+        saveRecords();
+        renderAll();
+      }
+    });
+
+    // Event: Reset Demo Data
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      records = JSON.parse(JSON.stringify(DEMO_RECORDS));
+      selectedId = records[2].id;
+      saveRecords();
+      document.getElementById("recordForm").reset();
+      document.getElementById("editId").value = "";
+      document.getElementById("submitBtn").textContent = "Add Field Record";
+      document.getElementById("formHeading").textContent = "Log Travel, Location & Hotel Entry";
+      document.getElementById("expDate").valueAsDate = new Date();
+      renderAll();
+    });
+
+    // Set default date & initial render
+    document.getElementById("expDate").valueAsDate = new Date();
+    renderAll();
+  </script>
+</body>
+</html>
